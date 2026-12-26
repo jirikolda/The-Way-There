@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateCrew } from '../js/crew.js';
 import { blankState, parse, serialize } from '../js/state.js';
-import { ask, waitMs, heardOf, storiesOf, chapterOf, achievementOf, progressOf, TALK_GAP_MS } from '../js/talk.js';
+import { ask, waitMs, heardOf, storiesOf, chapterOf, achievementOf, progressOf, tellerOf, TALK_GAP_MS } from '../js/talk.js';
 import { ROLE_STORIES, TRAIT_STORIES, WEATHER_TALK, OPINIONS, BIOME_TALK, TIME_TALK, ROLE_TALK, CHAT, ROLE_CHAPTERS } from '../js/data/talk-data.js';
 import { TRAITS, ROLES } from '../js/data/crew-data.js';
 import { WEATHER } from '../js/data/weather-data.js';
@@ -19,17 +19,31 @@ test('every role, trait and weather has something to say, fully gendered', () =>
 });
 
 test('one new memory per gap, in order; remarks in between', () => {
-  const s = fresh(), id = s.crew[0].id, t0 = 1e9;
-  assert.equal(ask(s, id, t0, ctx).text, storiesOf(s.crew[0], chapterOf(s, s.crew[0]))[0]);
-  assert.equal(ask(s, id, t0 + 1000, ctx).kind, 'now');
-  assert.equal(ask(s, s.crew[1].id, t0 + TALK_GAP_MS, ctx).kind, 'memory');
-  assert.equal(heardOf(s, s.crew[0]).length, 1);
+  const s = fresh(), m = tellerOf(s), t0 = 1e9;
+  assert.equal(ask(s, m.id, t0, ctx).text, storiesOf(m, chapterOf(s, m))[0]);
+  assert.equal(ask(s, m.id, t0 + 1000, ctx).kind, 'now');
+  assert.equal(ask(s, tellerOf(s).id, t0 + TALK_GAP_MS, ctx).kind, 'memory');
+  assert.equal(Object.values(s.talk.n).reduce((a, b) => a + b), 2);
   assert.equal(waitMs(s, 0), TALK_GAP_MS); // a clock set back waits one gap at most
+});
+
+test('only one random member has the new memory, whoever is tapped first', () => {
+  const s = fresh(), picked = new Set();
+  for (let i = 0; i < 100; i++) {
+    s.talk = { at: 1e9 + i * 7919, n: {} };
+    const id = tellerOf(s).id;
+    assert.equal(tellerOf(s).id, id);
+    picked.add(id);
+  }
+  assert.equal(picked.size, s.crew.length);
+  const now = s.talk.at + TALK_GAP_MS, teller = tellerOf(s).id;
+  for (const m of s.crew.filter((x) => x.id !== teller)) assert.equal(ask(s, m.id, now, ctx).kind, 'now');
+  assert.equal(ask(s, teller, now, ctx).kind, 'memory');
 });
 
 test('talking changes nothing but s.talk, and survives a save', () => {
   const s = fresh(), before = JSON.stringify({ ...s, talk: 0 });
-  ask(s, s.crew[0].id, 5e8, ctx);
+  ask(s, tellerOf(s).id, 5e8, ctx);
   assert.equal(JSON.stringify({ ...s, talk: 0 }), before);
   s.start = 1; s.dest = 2;
   assert.deepEqual(parse(serialize(s)).state.talk, s.talk);
@@ -53,6 +67,7 @@ test('chapters: every role story belongs to exactly one', () => {
 
 test('achievement: only once a person has told the whole chapter', () => {
   const s = fresh(), m = s.crew[0], { max } = progressOf(s, m);
+  s.crew = [m]; // the only one left to tell anything
   for (let i = 0; i < max; i++) {
     assert.equal(achievementOf(s, m), null);
     assert.equal(ask(s, m.id, 1e9 + i * TALK_GAP_MS, ctx).kind, 'memory');

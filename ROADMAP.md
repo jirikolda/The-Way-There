@@ -11,7 +11,7 @@ Slow web caravan game, mostly phones, about 4 short visits a day. A caravan cros
 
 - Moments (`js/data/moments-data.js`, `js/moments.js`): 250 no-choice, no-effect events logged to the journal on opening the game (map notice or visit screen), at most one per 60 min. Not drawn by the sim; timer in localStorage `longroad.moments`.
 
-- Campfire talk (`js/talk.js`, `js/campfire.js`, `js/campfolk.js`, `js/data/talk-data.js`; people art: `tools/convert-camp-assets.py`): from the visit screen; one new crew memory per 3 real hours (each journey tells one of three chapters per role; hearing one person out is an achievement, `legacy.js`), otherwise remarks about the moment. No effect on supplies or the sim; heard counts in `s.talk`.
+- Campfire talk (`js/talk.js`, `js/campfire.js`, `js/campfolk.js`, `js/data/talk-data.js`; people art: `tools/convert-camp-assets.py`): from the visit screen; one new crew memory per 3 real hours, held by one random member (`tellerOf`) (each journey tells one of three chapters per role; hearing one person out is an achievement, `legacy.js`), otherwise remarks about the moment. No effect on supplies or the sim; heard counts in `s.talk`.
 
 - Code map: `main.js` UI and screens, `mapview.js` map camera, drawing and input, `sim.js` simulation, `state.js`/`pack.js` save.
 

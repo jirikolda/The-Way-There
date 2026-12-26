@@ -35,6 +35,12 @@ export function achievementOf(s, m) {
 // Milliseconds until the next new memory; 0 = now. A clock set backwards never makes the wait longer than one gap.
 export const waitMs = (s, now) => (s.talk.at ? Math.max(0, Math.min(TALK_GAP_MS, s.talk.at + TALK_GAP_MS - now)) : 0);
 
+// Who has the next new memory: a random member with something left, the same one until it is told; null if nobody has.
+export function tellerOf(s) {
+  const left = active(s.crew).filter((m) => hasMore(s, m));
+  return left.length ? left[hashString(`${s.seed}:${s.createdAt}:${s.talk.at}`) % left.length] : null;
+}
+
 // A remark about the moment. ctx.said (a Set, optional) holds what was already said, so nothing repeats until the pool runs out.
 function remark(s, m, ctx, turn) {
   const here = active(s.crew), worries = [];
@@ -63,7 +69,7 @@ function remark(s, m, ctx, turn) {
 export function ask(s, id, now, ctx) {
   const m = active(s.crew).find((x) => x.id === id);
   if (!m) return null;
-  if (!waitMs(s, now) && hasMore(s, m)) {
+  if (!waitMs(s, now) && tellerOf(s)?.id === id) {
     const i = s.talk.n[m.id] || 0;
     s.talk = { at: now, n: { ...s.talk.n, [m.id]: i + 1 } };
     return { kind: 'memory', text: storiesIn(s, m)[i] };
